@@ -29,6 +29,8 @@ class PolicyIn(BaseModel):
     TTL分钟: int | None = None
     自动作废: str | None = None
     冻结: str | None = None
+    KB预算: int | None = None
+    顶穿准入听法: str | None = None
 
 
 class HalfStartIn(BaseModel):
@@ -83,7 +85,7 @@ def jobs(工程ID: int = 1):
 
 @router.get("/缓存格")
 def cache(工程ID: int = 1):
-    return {"列表": S.list_cache(工程ID)}
+    return S.list_cache(工程ID)
 
 
 @router.get("/产物纹")
@@ -98,12 +100,17 @@ def policy_get():
 
 @router.post("/策钉页")
 def policy_set(body: PolicyIn):
-    return S.set_policy(
-        max_entries=body.上限条数,
-        ttl_min=body.TTL分钟,
-        auto_invalidate=body.自动作废,
-        freeze=body.冻结,
-    )  # keys map inside service
+    try:
+        return S.set_policy(
+            max_entries=body.上限条数,
+            ttl_min=body.TTL分钟,
+            auto_invalidate=body.自动作废,
+            freeze=body.冻结,
+            kb_budget=body.KB预算,
+            admission_basis=body.顶穿准入听法,
+        )  # keys map inside service
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/命中判")
@@ -133,7 +140,7 @@ def half_finish(body: HalfFinishIn):
 
 @router.get("/台账读")
 def events(工程ID: int = 1):
-    return {"列表": S.list_events(工程ID)}
+    return S.list_events(工程ID)
 
 
 @router.get("/对照屏")

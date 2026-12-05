@@ -25,7 +25,7 @@ def seed_if_empty() -> None:
             ],
         )
         conn.execute(
-            "INSERT INTO policy(id, max_entries, ttl_min, auto_invalidate, freeze) VALUES (1, 8, 60, '是', '否')"
+            "INSERT INTO policy(id, max_entries, ttl_min, auto_invalidate, freeze, kb_budget, admission_basis) VALUES (1, 8, 60, '是', '否', 500, 'KB预算')"
         )
         conn.executemany(
             "INSERT INTO cache_entries(id, project_id, key_digest, artifact_fp, size_kb, hits, state, at) VALUES (?,?,?,?,?,?,?,?)",

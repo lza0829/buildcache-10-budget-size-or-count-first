@@ -55,6 +55,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
           kind TEXT NOT NULL,
           state TEXT NOT NULL,
           cache_hit TEXT NOT NULL DEFAULT '否',
+          key_digest TEXT NOT NULL DEFAULT '',
           at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS cache_entries (
@@ -81,7 +82,9 @@ def init_schema(conn: sqlite3.Connection) -> None:
           max_entries INTEGER NOT NULL,
           ttl_min INTEGER NOT NULL,
           auto_invalidate TEXT NOT NULL DEFAULT '是',
-          freeze TEXT NOT NULL DEFAULT '否'
+          freeze TEXT NOT NULL DEFAULT '否',
+          kb_budget INTEGER NOT NULL DEFAULT 500,
+          admission_basis TEXT NOT NULL DEFAULT 'KB预算'
         );
         CREATE TABLE IF NOT EXISTS inflight (
           id INTEGER PRIMARY KEY,
@@ -108,3 +111,23 @@ def init_schema(conn: sqlite3.Connection) -> None:
         );
         """
     )
+    _ensure_columns(conn)
+
+
+def _ensure_columns(conn: sqlite3.Connection) -> None:
+    """向后兼容：旧库补上顶穿准入听法、KB 预算与任务键摘要列。"""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(policy)").fetchall()}
+    if "kb_budget" not in cols:
+        conn.execute(
+            "ALTER TABLE policy ADD COLUMN kb_budget INTEGER NOT NULL DEFAULT 500"
+        )
+    if "admission_basis" not in cols:
+        conn.execute(
+            "ALTER TABLE policy ADD COLUMN admission_basis TEXT NOT NULL DEFAULT 'KB预算'"
+        )
+    jcols = {r["name"] for r in conn.execute("PRAGMA table_info(jobs)").fetchall()}
+    if "key_digest" not in jcols:
+        conn.execute(
+            "ALTER TABLE jobs ADD COLUMN key_digest TEXT NOT NULL DEFAULT ''"
+        )
+
